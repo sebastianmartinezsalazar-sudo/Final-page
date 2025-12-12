@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comunidad de Apoyo – Postparto</title>
+  <link rel="stylesheet" href="css/styles-chat.css" />
+  <style>
+    /* Chat-specific styles (coherent with your design) */
+    body {
+      background: linear-gradient(135deg, #f9f4f9 0%, #e6e1f0 100%);
+      margin: 0;
+      padding: 20px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .chat-container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .chat-header {
+      background: #d81b60;
+      color: white;
+      padding: 1.2rem;
+      text-align: center;
+    }
+    #chat-box {
+      height: 500px;
+      display: flex;
+      flex-direction: column;
+    }
+    #messages {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      background: #fcf9fd;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .message {
+      max-width: 80%;
+      padding: 0.8rem 1.2rem;
+      border-radius: 18px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+    .message.own {
+      background: #d81b60;
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 6px;
+    }
+    .message.other {
+      background: #f0e6f5;
+      color: #333;
+      align-self: flex-start;
+      border-bottom-left-radius: 6px;
+    }
+    #chat-form {
+      display: flex;
+      gap: 0.8rem;
+      padding: 1rem 1.5rem;
+      background: white;
+      border-top: 1px solid #eee;
+    }
+    #message-input {
+      flex: 1;
+      padding: 0.7rem 1.2rem;
+      border: 1px solid #ccc;
+      border-radius: 24px;
+      font-size: 1rem;
+    }
+    .btn {
+      background: #d81b60;
+      color: white;
+      border: none;
+      padding: 0.7rem 1.5rem;
+      border-radius: 24px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s ease;
+    }
+    .btn:hover {
+      background: #a00037;
+    }
+    @media (max-width: 600px) {
+      #chat-box { height: 400px; }
+      .message { max-width: 90%; font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <h1>Comunidad de Apoyo</h1>
+      <p>Un espacio seguro para mamás. Comparte, escucha, apóyate.</p>
+    </div>
+    <div id="chat-box">
+      <div id="messages"></div>
+      <form id="chat-form">
+        <input type="text" id="message-input" placeholder="Escribe tu mensaje..." maxlength="140" required>
+        <button type="submit" class="btn">Enviar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <!-- Chat logic -->
+  <script>
+    // Firebase configuration (corrected, no trailing spaces)
+    const firebaseConfig = {
+      apiKey: "AIzaSyAAC8TemCt3r4lLiOREbBvcrC7zJLiD1dA",
+      authDomain: "postparto-chat.firebaseapp.com",
+      databaseURL: "https://postparto-chat-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "postparto-chat",
+      storageBucket: "postparto-chat.firebasestorage.app",
+      messagingSenderId: "874311387888",
+      appId: "1:874311387888:web:3f43d1018e71478f8e1035"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const messagesRef = db.ref('messages');
+
+    // Get DOM elements
+    const messagesContainer = document.getElementById('messages');
+    const chatForm = document.getElementById('chat-form');
+    const messageInput = document.getElementById('message-input');
+
+    // Generate anonymous user ID (persistent in localStorage)
+    const userId = localStorage.getItem('chatUserId') || 'user-' + Date.now();
+    localStorage.setItem('chatUserId', userId);
+
+    // Listen for new messages in real time
+    messagesRef.limitToLast(50).on('child_added', (snapshot) => {
+      const data = snapshot.val();
+      const messageEl = document.createElement('div');
+      messageEl.className = `message ${data.userId === userId ? 'own' : 'other'}`;
+      messageEl.textContent = data.text;
+      messagesContainer.appendChild(messageEl);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    });
+
+    // Handle message submission
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      messagesRef.push({
+        userId: userId,
+        text: text,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      });
+
+      messageInput.value = '';
+      messageInput.focus();
+    });
+  </script>
+</body>
+</html>
